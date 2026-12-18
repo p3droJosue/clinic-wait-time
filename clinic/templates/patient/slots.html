@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Reschedule' if appt else 'Pick a time' }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('patient.appointment', appt_id=appt.id) if appt else url_for('patient.doctors') }}">← Back</a>
+<h1>{{ 'Pick a new time' if appt else 'Pick a time' }}</h1>
+<p><strong>{{ doctor.name }}</strong> · {{ doctor.specialty }} · {{ doctor.slot_minutes }} min · {{ doctor.fee|money }}</p>
+
+{% if appt %}
+<div class="banner {{ 'banner-ok' if terms.free else 'banner-warn' }}">
+  Currently {{ appt.start_at|day }} at {{ appt.start_at|hm }}.
+  {% if terms.free %}Rescheduling is free until {{ terms.deadline|day }} {{ terms.deadline|hm }}.
+  {% else %}Less than 24 h to go: moving it costs a {{ terms.fee|money }} late-change fee.{% endif %}
+</div>
+{% endif %}
+
+<div class="days" role="list">
+  {% for d in days %}
+  {% set url = url_for('patient.reschedule', appt_id=appt.id, date=d.date.isoformat()) if appt else url_for('patient.doctor_slots', doctor_id=doctor.id, date=d.date.isoformat()) %}
+  <a role="listitem" href="{{ url }}" class="day{% if d.date == day %} active{% endif %}{% if not d.works %} off{% endif %}">
+    <span class="dow">{{ d.date.strftime('%a') }}</span><span class="dom">{{ d.date.day }}</span><span class="mon">{{ d.date.strftime('%b') }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<h2>{{ day.strftime('%A') }} {{ day.day }} {{ day.strftime('%B') }}</h2>
+{% if slots %}
+<div class="slots">
+  {% for slot in slots %}
+  <a class="slot" href="{{ url_for('patient.reschedule_confirm', appt_id=appt.id, start=slot.isoformat()) if appt else url_for('patient.book', doctor_id=doctor.id, start=slot.isoformat()) }}">{{ slot|hm }}</a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="card muted">No free times this day. Try another day.</p>
+{% endif %}
+{% endblock %}

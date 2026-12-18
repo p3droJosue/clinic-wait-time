@@ -1,0 +1,113 @@
+{# Doctor's live panel. Expects: doctor, day, alerts. Re-rendered every 10 s. #}
+<div class="stats">
+  <div class="stat stat-accent"><span class="stat-n">{{ day.waiting|length }}</span><span>waiting</span></div>
+  <div class="stat"><span class="stat-n">{{ day.counts.scheduled }}</span><span>still to arrive</span></div>
+  <div class="stat"><span class="stat-n">{{ day.counts.completed }}</span><span>seen</span></div>
+  <div class="stat"><span class="stat-n">{{ day.counts.no_show }}</span><span>missed</span></div>
+  <div class="stat"><span class="stat-n">{{ day.counts.cancelled }}</span><span>cancelled</span></div>
+  <div class="stat {% if day.delay_min > 2 %}stat-late{% else %}stat-ok{% endif %}">
+    <span class="stat-n">{% if day.delay_min > 2 %}+{{ day.delay_min }}′{% else %}✓{% endif %}</span>
+    <span>{% if day.delay_min > 2 %}behind schedule{% else %}on time{% endif %}</span>
+  </div>
+</div>
+
+<div class="panel-grid">
+  <div>
+    <section class="card now">
+      <h2>In the room</h2>
+      {% if day.current %}
+        {% set c = day.consult %}
+        <div class="now-row">
+          <div>
+            <strong class="big">{{ day.current.patient_name }}</strong>
+            <div class="muted">{{ day.current.start_at|hm }} slot{% if day.current.reason %} · {{ day.current.reason }}{% endif %}</div>
+          </div>
+          <a class="btn btn-primary" href="{{ url_for('doctor.consult', appt_id=day.current.id) }}">Open consult</a>
+        </div>
+        <div class="progress {% if c.overtime %}over{% elif c.closing %}closing{% endif %}">
+          <div class="progress-fill" style="width: {{ [100, (c.elapsed_min * 100 / (c.planned_min or 1))|round]|min }}%"></div>
+        </div>
+        <p class="small {% if c.overtime %}danger-text{% elif c.closing %}warn-text{% endif %}">
+          {{ c.elapsed_min }} of {{ c.planned_min }} min.
+          {% if c.overtime %}Over time: close the visit now.{% elif c.closing %}Time to start closing the visit.{% else %}{{ c.remaining_min }} min left.{% endif %}
+        </p>
+      {% elif day.next_patient %}
+        <p>The room is free. <strong>{{ day.next_patient.patient_name }}</strong> is next
+          ({{ day.next_patient.start_at|hm }} slot, waiting since {{ day.next_patient.checked_in_at|hm }}).</p>
+        <form method="post" action="{{ url_for('doctor.call_next') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary btn-lg" type="submit">Call in {{ day.next_patient.patient_name|first_name }}</button>
+        </form>
+      {% else %}
+        <p class="muted">The room is free and nobody has checked in yet. You'll get an alert as soon as someone arrives.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Waiting room <span class="count">{{ day.waiting|length }}</span></h2>
+      {% if day.waiting %}
+      <ul class="queue">
+        {% for a in day.waiting %}
+        <li>
+          <div>
+            <strong>{{ a.patient_name }}</strong>
+            <div class="small muted">{{ a.start_at|hm }} slot · arrived {{ a.checked_in_at|hm }} · waiting {{ ((now - a.checked_in_at).total_seconds() // 60)|int }} min</div>
+          </div>
+          {% if not day.current %}
+          <form method="post" action="{{ url_for('doctor.start', appt_id=a.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm" type="submit">Start</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Nobody waiting.</p>
+      {% endif %}
+    </section>
+
+    <section class="card table-wrap">
+      <h2>Today's schedule</h2>
+      {% if day.rows %}
+      <table class="table">
+        <thead><tr><th>Time</th><th>Patient</th><th>Status</th><th>Expected</th></tr></thead>
+        <tbody>
+        {% for a in day.rows %}
+          <tr class="{% if a.status in ('cancelled', 'no_show') %}dim{% endif %}">
+            <td data-label="Time">{{ a.start_at|hm }}</td>
+            <td data-label="Patient">
+              {% if a.status in ('in_progress', 'completed') %}<a href="{{ url_for('doctor.consult', appt_id=a.id) }}">{{ a.patient_name }}</a>{% else %}{{ a.patient_name }}{% endif %}
+              {% if a.reschedule_count %}<span class="tag">rescheduled</span>{% endif %}
+            </td>
+            <td data-label="Status"><span class="pill pill-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span></td>
+            <td data-label="Expected">{% if a.id in day.est and a.status != 'in_progress' %}{{ day.est[a.id]|hm }}{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No appointments today.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="card">
+    <h2>Alerts</h2>
+    {% if alerts %}
+    <ul class="alerts compact">
+      {% for n in alerts %}
+      <li class="alert-item{% if not n.is_read %} unread{% endif %}">
+        <span class="tag tag-{{ n.kind }}">{{ n.kind.replace('_', ' ') }}</span>
+        <span class="alert-text">{{ n.message }}</span>
+        <time class="muted small">{% if n.created_at.date() != now.date() %}{{ n.created_at|day }}, {% endif %}{{ n.created_at|hm }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+    <a class="small" href="{{ url_for('common.notifications') }}">All alerts</a>
+    {% else %}
+    <p class="muted">No alerts yet.</p>
+    {% endif %}
+  </aside>
+</div>
+<p class="updated muted">Updated {{ now|hm }}</p>

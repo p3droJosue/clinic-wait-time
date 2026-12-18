@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Rate the visit{% endblock %}
+{% block content %}
+<div class="narrow card">
+  <a class="back" href="{{ back }}">← Back</a>
+  <h1>{{ question }}</h1>
+  <p class="muted">{{ appt.start_at|day }} at {{ appt.start_at|hm }}. {{ hint }}</p>
+  <form method="post" action="{{ action }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset class="rating">
+      <legend>Your rating</legend>
+      {% for n in range(5, 0, -1) %}
+      <input type="radio" id="r{{ n }}" name="rating" value="{{ n }}" required>
+      <label for="r{{ n }}" title="{{ n }} star{{ 's' if n > 1 }}">★</label>
+      {% endfor %}
+    </fieldset>
+    <label><span>Comment <span class="muted">(optional)</span></span>
+      <textarea name="comment" rows="3" maxlength="1000"></textarea>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Send rating</button>
+  </form>
+</div>
+{% endblock %}

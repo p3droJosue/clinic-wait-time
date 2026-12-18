@@ -1,0 +1,33 @@
+{# Live wait card. Expects: appt, wait. Re-rendered every 15 s on the page. #}
+{% if appt.status == 'in_progress' %}
+  <div class="wait wait-now">
+    <div class="wait-big">It's your turn</div>
+    <p>{{ appt.doctor_name }} is seeing you now in <strong>{{ appt.room }}</strong>.</p>
+  </div>
+{% elif wait.live and appt.status == 'checked_in' %}
+  <div class="wait {% if wait.doctor_delay_min > 2 %}wait-late{% else %}wait-ok{% endif %}">
+    <div class="wait-label">Estimated wait</div>
+    <div class="wait-big">{% if wait.wait_min == 0 %}Any moment now{% else %}~{{ wait.wait_min }} min{% endif %}</div>
+    <p>You'll be called at about <strong>{{ wait.est_start|hm }}</strong>.
+      {% if wait.ahead == 0 %}You're next.{% elif wait.ahead == 1 %}1 patient ahead of you.{% else %}{{ wait.ahead }} patients ahead of you.{% endif %}</p>
+    <p class="muted">{% if wait.doctor_delay_min > 2 %}{{ appt.doctor_name }} is running {{ wait.doctor_delay_min }} min behind.{% else %}{{ appt.doctor_name }} is on time.{% endif %}
+      We'll alert you here when it's your turn.</p>
+  </div>
+{% elif wait.live %}
+  <div class="wait {% if wait.delay_min > 2 %}wait-late{% else %}wait-ok{% endif %}">
+    <div class="wait-label">Expected start</div>
+    <div class="wait-big">{{ wait.est_start|hm }}</div>
+    <p>{% if wait.delay_min > 2 %}{{ appt.doctor_name }} is running about {{ wait.delay_min }} min behind your {{ appt.start_at|hm }} slot.{% else %}{{ appt.doctor_name }} is on time for your {{ appt.start_at|hm }} slot.{% endif %}</p>
+    {% if wait.checkin_state == 'open' %}
+      <p class="callout">Check-in is open until {{ wait.checkin_closes|hm }}. Please go to the front desk.</p>
+    {% elif wait.checkin_state == 'not_yet' %}
+      <p class="muted">Check-in opens at {{ wait.checkin_opens|hm }}. Please arrive by {{ wait.arrive_by|hm }}.</p>
+    {% endif %}
+  </div>
+{% elif appt.status == 'scheduled' %}
+  <div class="wait wait-plain">
+    <p>Check-in opens at <strong>{{ wait.checkin_opens|hm }}</strong> on {{ wait.checkin_opens|day }}.
+      Please arrive by {{ wait.arrive_by|hm }}. Your live wait time appears here on the day.</p>
+  </div>
+{% endif %}
+<p class="updated muted">Updated {{ now|hm }}</p>

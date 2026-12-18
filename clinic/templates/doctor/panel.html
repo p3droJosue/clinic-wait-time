@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ doctor.name }}</h1>
+    <p class="muted">{{ doctor.specialty }} · {{ doctor.room }} · {{ now.strftime('%A') }} {{ now.day }} {{ now.strftime('%B') }}</p>
+  </div>
+</div>
+<div data-refresh-url="{{ url_for('doctor.panel_live') }}" data-refresh-every="10">
+  {% include "doctor/_panel_body.html" %}
+</div>
+{% endblock %}

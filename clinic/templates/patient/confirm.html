@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Confirm{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>{{ 'Confirm the new time' if appt else 'Confirm and pay' }}</h1>
+  <div class="card summary">
+    <div class="summary-when">{{ start.strftime('%A') }} {{ start.day }} {{ start.strftime('%B') }} · {{ start|hm }}</div>
+    <div><strong>{{ doctor.name }}</strong> · {{ doctor.specialty }} · {{ doctor.room }}</div>
+    {% if appt %}<div class="muted">Was {{ appt.start_at|day }} at {{ appt.start_at|hm }}</div>{% endif %}
+  </div>
+
+  {% if appt %}
+  <form method="post" action="{{ url_for('patient.reschedule_confirm', appt_id=appt.id) }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="start" value="{{ start.isoformat() }}">
+    {% if terms.fee %}
+    <p class="banner banner-warn">Your current appointment is less than 24 h away, so this change has a
+      {{ terms.fee|money }} late-change fee (demo payment, nothing is really charged).</p>
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Move it and pay {{ terms.fee|money }}</button>
+    {% else %}
+    <p class="banner banner-ok">Free change: you're rescheduling more than 24 h ahead.</p>
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Move my appointment</button>
+    {% endif %}
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('patient.book') }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
+    <input type="hidden" name="start" value="{{ start.isoformat() }}">
+    <label><span>Reason for the visit <span class="muted">(optional)</span></span>
+      <input name="reason" maxlength="500" placeholder="e.g. Check-up, review my lab results">
+    </label>
+    <ul class="policy">
+      <li>Check in at the front desk from <strong>{{ checkin_opens|hm }}</strong>. Please arrive 5 minutes early.</li>
+      <li>If you haven't checked in 5 minutes after your time, the next patient goes in and the visit counts as missed.</li>
+      {% if free_until > now %}
+      <li>Reschedule or cancel free until <strong>{{ free_until|day }} {{ free_until|hm }}</strong> (24 h before). After that there is a {{ late_fee|money }} fee.</li>
+      {% else %}
+      <li><strong>This visit is less than 24 h away</strong>, so rescheduling or cancelling it later has a {{ late_fee|money }} fee.</li>
+      {% endif %}
+      <li>We'll remind you the day before.</li>
+    </ul>
+    <div class="pay-row">
+      <span>Consultation fee</span><strong>{{ doctor.fee|money }}</strong>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Confirm and pay {{ doctor.fee|money }}</button>
+    <p class="muted small center">Demo payment: no card needed and nothing is charged.</p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

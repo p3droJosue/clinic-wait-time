@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Find a doctor{% endblock %}
+{% block content %}
+<h1>Find a doctor</h1>
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ query }}" placeholder="Search by name or specialty" aria-label="Search">
+  {% if specialty %}<input type="hidden" name="specialty" value="{{ specialty }}">{% endif %}
+  <button class="btn" type="submit">Search</button>
+</form>
+<div class="chips" role="list">
+  <a role="listitem" class="chip{% if not specialty %} active{% endif %}" href="{{ url_for('patient.doctors', q=query or None) }}">All</a>
+  {% for sp in specialties %}
+  <a role="listitem" class="chip{% if sp == specialty %} active{% endif %}" href="{{ url_for('patient.doctors', specialty=sp, q=query or None) }}">{{ sp }}</a>
+  {% endfor %}
+</div>
+
+<div class="doctor-list">
+  {% for d in doctors %}
+  {% set nxt = next_slots[d.id] %}
+  <article class="card doctor">
+    <div class="doctor-main">
+      <div class="avatar" aria-hidden="true">{{ d.name.replace('Dr. ', '')[:1] }}</div>
+      <div>
+        <h3>{{ d.name }}</h3>
+        <div class="muted">{{ d.specialty }} · {{ d.room }}</div>
+        <div class="small">{% if d.avg_rating %}<span class="stars">★ {{ d.avg_rating }}</span> ({{ d.rating_count }}){% else %}New{% endif %}
+          · {{ d.fee|money }} · {{ d.slot_minutes }} min visits</div>
+        {% if d.bio %}<p class="small">{{ d.bio }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="doctor-actions">
+      {% if nxt %}
+      <a class="btn btn-primary" href="{{ url_for('patient.book', doctor_id=d.id, start=nxt.isoformat()) }}">
+        Book {{ nxt|day if nxt.date() != now.date() else 'today' }} {{ nxt|hm }}</a>
+      {% else %}
+      <span class="muted small">No free times in the next 2 weeks</span>
+      {% endif %}
+      <a class="btn" href="{{ url_for('patient.doctor_slots', doctor_id=d.id) }}">Other times</a>
+    </div>
+  </article>
+  {% else %}
+  <p class="card muted">No doctors match. Try another search.</p>
+  {% endfor %}
+</div>
+{% endblock %}

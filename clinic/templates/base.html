@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Clinic Wait Time{% endblock %} · Clinic Wait Time</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body{% if g.user %} data-poll-url="{{ url_for('common.poll') }}" data-last-note="{{ last_note_id }}"{% endif %}>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('auth.index') }}"><span class="brand-mark" aria-hidden="true">+</span> Clinic Wait Time</a>
+    {% if g.user %}
+    <nav class="nav">
+      {% if g.user.role == 'patient' %}
+        <a href="{{ url_for('patient.dashboard') }}">My visits</a>
+        <a href="{{ url_for('patient.doctors') }}">Book</a>
+      {% elif g.user.role == 'doctor' %}
+        <a href="{{ url_for('doctor.panel') }}">Today</a>
+      {% else %}
+        <a href="{{ url_for('desk.today') }}">Front desk</a>
+      {% endif %}
+      <a href="{{ url_for('common.notifications') }}" class="bell" title="Alerts">
+        Alerts <span class="badge{% if not unread_count %} hidden{% endif %}" data-unread>{{ unread_count }}</span>
+      </a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linklike" type="submit">Log out</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

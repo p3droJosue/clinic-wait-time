@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Front desk{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Front desk</h1>
+    <p class="muted">{{ now.strftime('%A') }} {{ now.day }} {{ now.strftime('%B') }} · check-in opens 30 min before each appointment and closes 5 min after</p>
+  </div>
+</div>
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ query }}" placeholder="Find a patient by name" aria-label="Find a patient">
+  <button class="btn" type="submit">Find</button>
+  {% if query %}<a class="btn" href="{{ url_for('desk.today') }}">Clear</a>{% endif %}
+</form>
+<div data-refresh-url="{{ url_for('desk.live', q=query or None) }}" data-refresh-every="15">
+  {% include "desk/_desk_body.html" %}
+</div>
+{% endblock %}

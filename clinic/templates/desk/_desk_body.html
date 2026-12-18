@@ -1,0 +1,50 @@
+{# Front desk live body. Expects: items, doctors, query. Re-rendered every 15 s. #}
+{% if doctors %}
+<div class="doctor-strip">
+  {% for d in doctors %}
+  <div class="card mini">
+    <strong>{{ d.doctor.name }}</strong> <span class="muted small">{{ d.doctor.room }}</span>
+    <div class="small">
+      {% if d.current %}Seeing {{ d.current.patient_name }}{% else %}Room free{% endif %}
+      · {{ d.waiting }} waiting
+      · {% if d.delay_min > 2 %}<span class="warn-text">{{ d.delay_min }} min behind</span>{% else %}<span class="ok-text">on time</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card table-wrap">
+  {% if items %}
+  <table class="table desk">
+    <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Check-in</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+      {% set a = it.appt %}
+      <tr class="{% if it.checkin == 'open' %}row-open{% elif a.status in ('cancelled', 'no_show') %}dim{% endif %}">
+        <td data-label="Time"><strong>{{ a.start_at|hm }}</strong></td>
+        <td data-label="Patient">{{ a.patient_name }}{% if a.patient_phone %}<div class="small muted">{{ a.patient_phone }}</div>{% endif %}</td>
+        <td data-label="Doctor">{{ a.doctor_name }}<div class="small muted">{{ a.room }}</div></td>
+        <td data-label="Status"><span class="pill pill-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span></td>
+        <td data-label="Check-in">
+          {% if it.checkin == 'open' %}
+          <form method="post" action="{{ url_for('desk.checkin', appt_id=a.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="q" value="{{ query }}">
+            <button class="btn btn-primary btn-sm" type="submit">Check in</button>
+          </form>
+          {% elif it.checkin == 'not_yet' %}<span class="muted small">Opens {{ it.opens|hm }}</span>
+          {% elif it.checkin == 'closed' %}<span class="danger-text small">Tolerance passed</span>
+          {% elif a.status == 'checked_in' %}<span class="ok-text small">✓ {{ a.checked_in_at|hm }}</span>
+          {% elif a.status in ('in_progress', 'completed') %}<span class="muted small">✓ {{ a.checked_in_at|hm }}</span>
+          {% else %}<span class="muted small">—</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{% if query %}No appointments today for “{{ query }}”.{% else %}No appointments today.{% endif %}</p>
+  {% endif %}
+</div>
+<p class="updated muted">Updated {{ now|hm }}</p>

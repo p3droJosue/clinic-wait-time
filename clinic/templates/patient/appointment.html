@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Appointment{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('patient.dashboard') }}">← My visits</a>
+<div class="page-head">
+  <h1>{{ appt.start_at|day }} · {{ appt.start_at|hm }}</h1>
+  <span class="pill pill-{{ appt.status }}">{{ STATUS_LABELS[appt.status] }}</span>
+</div>
+<p><strong>{{ appt.doctor_name }}</strong> · {{ appt.specialty }} · {{ appt.room }}
+  {% if appt.reason %}<br><span class="muted">Reason: {{ appt.reason }}</span>{% endif %}
+  {% if appt.reschedule_count %}<br><span class="muted">Rescheduled {{ appt.reschedule_count }}×</span>{% endif %}</p>
+
+{% if appt.status in ('scheduled', 'checked_in', 'in_progress') %}
+<div class="card" data-refresh-url="{{ url_for('patient.wait_card', appt_id=appt.id) }}" data-refresh-every="15">
+  {% include "patient/_wait_card.html" %}
+</div>
+{% endif %}
+
+{% if can_change %}
+<section class="card">
+  <h2>Need to change it?</h2>
+  {% if terms.free %}
+  <p>Free to reschedule or cancel until <strong>{{ terms.deadline|day }} {{ terms.deadline|hm }}</strong>.
+    Cancelling refunds the full {{ appt.paid_amount|money }}.</p>
+  {% else %}
+  <p class="warn-text">Less than 24 h to go. Rescheduling costs {{ terms.fee|money }}; cancelling refunds
+    {{ terms.refund|money }} and keeps a {{ terms.fee|money }} late-cancellation fee.</p>
+  {% endif %}
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('patient.reschedule', appt_id=appt.id) }}">Reschedule</a>
+    <form method="post" action="{{ url_for('patient.cancel', appt_id=appt.id) }}" class="inline"
+          data-confirm="Cancel this appointment? Refund: {{ terms.refund|money }}{% if terms.fee %} (late fee {{ terms.fee|money }} kept){% endif %}.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">Cancel appointment</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if prescription %}
+<section class="card rx">
+  <h2>Prescription and next steps</h2>
+  <p><span class="label">Diagnosis</span>{{ prescription.diagnosis }}</p>
+  {% if prescription.medications %}<p><span class="label">Medicines</span><span class="pre">{{ prescription.medications }}</span></p>{% endif %}
+  {% if prescription.instructions %}<p><span class="label">Instructions</span><span class="pre">{{ prescription.instructions }}</span></p>{% endif %}
+  {% if prescription.studies %}<p><span class="label">Studies to do</span><span class="pre">{{ prescription.studies }}</span></p>{% endif %}
+  {% if prescription.follow_up %}<p><span class="label">Follow-up</span>{{ prescription.follow_up }}</p>{% endif %}
+  <p class="muted small">Issued by {{ appt.doctor_name }} on {{ prescription.created_at|day }} at {{ prescription.created_at|hm }}.</p>
+  <a class="btn btn-sm" href="{{ url_for('patient.doctor_slots', doctor_id=appt.doctor_id) }}">Book a follow-up</a>
+</section>
+{% endif %}
+
+{% if appt.status == 'completed' %}
+<section class="card">
+  <h2>Your rating</h2>
+  {% if survey %}
+  <p><span class="stars">{{ '★' * survey.rating }}{{ '☆' * (5 - survey.rating) }}</span> {{ survey.comment }}</p>
+  {% else %}
+  <p>How was your visit? It takes 10 seconds and helps the clinic keep visits on time.</p>
+  <a class="btn btn-primary" href="{{ url_for('patient.survey', appt_id=appt.id) }}">Rate this visit</a>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if payments %}
+<section class="card">
+  <h2>Payments</h2>
+  <ul class="plain">
+    {% for p in payments %}
+    <li><span>{{ p.note }} <code>{{ p.reference }}</code></span><strong class="{% if p.amount < 0 %}refund{% endif %}">{{ p.amount|money }}</strong></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

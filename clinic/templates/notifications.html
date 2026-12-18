@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+{% if notes %}
+<ul class="alerts card">
+  {% for n in notes %}
+  <li class="alert-item{% if not n.is_read %} unread{% endif %}">
+    <span class="tag tag-{{ n.kind }}">{{ n.kind.replace('_', ' ') }}</span>
+    <span class="alert-text">{{ n.message }}</span>
+    <time class="muted">{{ n.created_at|day }}, {{ n.created_at|hm }}</time>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="card muted">No alerts yet.</p>
+{% endif %}
+{% endblock %}

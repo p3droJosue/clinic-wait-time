@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Know when you'll be seen.<br>Finish on time.</h1>
+  <p class="lead">Book with any specialist in under a minute, get a reminder the day before, check in at the
+    front desk and follow your live wait time on your phone. Doctors see who has arrived and get a guided,
+    timed consult that keeps every visit on schedule.</p>
+  <div class="actions">
+    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create a patient account</a>
+    <a class="btn btn-lg" href="{{ url_for('auth.login') }}">Log in</a>
+  </div>
+</section>
+
+<section class="grid3">
+  <div class="card">
+    <h3>Patients</h3>
+    <p>Pick a doctor and a free time, pay, and you're done. On the day, see exactly how long until you're
+      called. Prescriptions and history stay in one place.</p>
+  </div>
+  <div class="card">
+    <h3>Front desk</h3>
+    <p>One list of today's arrivals. Check-in opens 30 minutes before each appointment and closes 5 minutes
+      after; late arrivals free the slot for the next patient.</p>
+  </div>
+  <div class="card">
+    <h3>Doctors</h3>
+    <p>See who's waiting, call them in, and follow a five-step guide from opening to closing the visit,
+      with checkpoints so you never lose track of time.</p>
+  </div>
+</section>
+
+{% if demo %}
+<section class="card demo">
+  <h3>Try the demo</h3>
+  <p class="muted">These fictional accounts come with a live clinic day already in progress.
+    Password for all of them: <code>{{ demo.password }}</code></p>
+  <div class="demo-accounts">
+    {% for role, name, email in demo.accounts %}
+    <a class="demo-account" href="{{ url_for('auth.login', email=email) }}">
+      <strong>{{ role }}</strong><span>{{ name }}</span><code>{{ email }}</code>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

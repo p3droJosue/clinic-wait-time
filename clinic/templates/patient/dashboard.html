@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My visits{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Hi, {{ g.user.name|first_name }}</h1>
+  <a class="btn btn-primary" href="{{ url_for('patient.doctors') }}">Book an appointment</a>
+</div>
+
+{% for a in to_rate %}
+<div class="banner">
+  <span>How was your visit with <strong>{{ a.doctor_name }}</strong> on {{ a.start_at|day }}?</span>
+  <a class="btn btn-sm" href="{{ url_for('patient.survey', appt_id=a.id) }}">Rate it</a>
+</div>
+{% endfor %}
+
+<section>
+  <h2>Upcoming</h2>
+  {% for a in upcoming %}
+  <article class="card appt-card">
+    <div class="appt-head">
+      <div>
+        <div class="appt-when">{{ a.start_at|day }} · {{ a.start_at|hm }}</div>
+        <div><strong>{{ a.doctor_name }}</strong> · {{ a.specialty }} · {{ a.room }}</div>
+      </div>
+      <span class="pill pill-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span>
+    </div>
+    <div data-refresh-url="{{ url_for('patient.wait_card', appt_id=a.id) }}" data-refresh-every="15">
+      {% with appt=a, wait=waits[a.id] %}{% include "patient/_wait_card.html" %}{% endwith %}
+    </div>
+    <a class="btn btn-sm" href="{{ url_for('patient.appointment', appt_id=a.id) }}">Details, reschedule or cancel</a>
+  </article>
+  {% else %}
+  <div class="card empty">
+    <p>No upcoming appointments.</p>
+    <a class="btn btn-primary" href="{{ url_for('patient.doctors') }}">Find a doctor</a>
+  </div>
+  {% endfor %}
+</section>
+
+{% if prescriptions %}
+<section>
+  <h2>Your treatment</h2>
+  {% for rx in prescriptions[:3] %}
+  <article class="card rx">
+    <div class="rx-head"><strong>{{ rx.diagnosis }}</strong><span class="muted">{{ rx.doctor_name }} · {{ rx.start_at|day }}</span></div>
+    {% if rx.medications %}<p><span class="label">Medicines</span>{{ rx.medications }}</p>{% endif %}
+    {% if rx.instructions %}<p><span class="label">Instructions</span>{{ rx.instructions }}</p>{% endif %}
+    {% if rx.studies %}<p><span class="label">Studies to do</span>{{ rx.studies|replace('\n', ' · ') }}</p>{% endif %}
+    {% if rx.follow_up %}<p><span class="label">Next step</span>{{ rx.follow_up }}</p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section>
+  <h2>History</h2>
+  {% if past %}
+  <div class="card table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Doctor</th><th>Specialty</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for a in past %}
+        <tr>
+          <td data-label="Date">{{ a.start_at|day }} {{ a.start_at|hm }}</td>
+          <td data-label="Doctor">{{ a.doctor_name }}</td>
+          <td data-label="Specialty">{{ a.specialty }}</td>
+          <td data-label="Status"><span class="pill pill-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span></td>
+          <td><a href="{{ url_for('patient.appointment', appt_id=a.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Your past visits will appear here.</p>
+  {% endif %}
+</section>
+
+{% if payments %}
+<section>
+  <h2>Payments</h2>
+  <div class="card table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Description</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td data-label="Date">{{ p.created_at|day }}</td>
+          <td data-label="Description">{{ p.note }}</td>
+          <td data-label="Reference"><code>{{ p.reference }}</code></td>
+          <td data-label="Amount" class="num {% if p.amount < 0 %}refund{% endif %}">{{ p.amount|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Demo payments: no real money is charged.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
